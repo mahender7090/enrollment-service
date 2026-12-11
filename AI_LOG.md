@@ -13,3 +13,14 @@
 - **Files changed:** design.md → DESIGN.md, AI_LOG.md
 - **Decision:** TODO (human)
 - **Verification:** TODO (human)
+
+### Entry 3 — Re-check eligibility at promotion, capacity >= 0, resolve open questions
+- **Prompt (verbatim):** In P3,  eligibility is checked when a learner joins and this way an ineligible learner can never reach the waitlist. Correct this because the eligibility might change during waiting for example, a completed course is revoked after a record correction. Promotion should re-read the learner's current record instead of from the cache
+In the open questions:
+q1: That's right
+q2: No max waitlist as of now. 
+Lastly, capacity should always be >= 0. If it's 0, then every new enrollment goes to waitlist. Make this explicit
+- **AI response summary:** Reworded P3 as an entry-only check and made P10 re-read the learner's current record at promotion. Added P0 (capacity >= 0, capacity 0 sends every eligible enroll to the waitlist) and P12a (re-enroll after drop allowed). Replaced open questions with recorded decisions.
+- **Files changed:** DESIGN.md, AI_LOG.md
+- **Decision:** TODO (human)
+- **Verification:** TODO (human)
