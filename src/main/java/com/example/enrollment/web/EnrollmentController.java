@@ -1,12 +1,14 @@
 package com.example.enrollment.web;
 
 import com.example.enrollment.domain.DropResult;
+import com.example.enrollment.domain.DropStatus;
 import com.example.enrollment.domain.EnrollResult;
+import com.example.enrollment.domain.EnrollStatus;
 import com.example.enrollment.domain.EnrollmentService;
 import com.example.enrollment.domain.OfferingSnapshot;
 import jakarta.validation.Valid;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -29,7 +31,7 @@ public class EnrollmentController {
     }
 
     @PostMapping("/offering/enrollments")
-    public ResponseEntity<Map<String, Object>> enroll(@Valid @RequestBody EnrollRequest request) {
+    public ResponseEntity<EnrollResponse> enroll(@Valid @RequestBody EnrollRequest request) {
         EnrollResult result = service.enroll(request.learnerId());
         HttpStatus status = switch (result.status()) {
             case ENROLLED -> HttpStatus.CREATED;
@@ -38,51 +40,53 @@ public class EnrollmentController {
             case PREREQUISITE_NOT_MET -> HttpStatus.UNPROCESSABLE_ENTITY;
             case UNKNOWN_LEARNER -> HttpStatus.NOT_FOUND;
         };
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("result", result.status().name());
-        body.put("learnerId", request.learnerId());
-        if (result.waitlistPosition() != null) {
-            body.put("waitlistPosition", result.waitlistPosition());
-        }
-        return ResponseEntity.status(status).body(body);
+        return ResponseEntity.status(status)
+                .body(new EnrollResponse(result.status(), request.learnerId(), result.waitlistPosition()));
     }
 
     @DeleteMapping("/offering/enrollments/{learnerId}")
-    public ResponseEntity<Map<String, Object>> drop(@PathVariable String learnerId) {
+    public ResponseEntity<DropResponse> drop(@PathVariable String learnerId) {
         DropResult result = service.drop(learnerId);
         HttpStatus status = switch (result.status()) {
             case DROPPED, REMOVED_FROM_WAITLIST -> HttpStatus.OK;
             case NOT_ENROLLED -> HttpStatus.NOT_FOUND;
         };
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("result", result.status().name());
-        body.put("learnerId", learnerId);
-        body.put("promoted", result.promoted());
-        body.put("removedIneligible", result.removedIneligible());
-        return ResponseEntity.status(status).body(body);
+        return ResponseEntity.status(status)
+                .body(new DropResponse(result.status(), learnerId, result.promoted(), result.removedIneligible()));
     }
 
     @GetMapping("/offering")
-    public ResponseEntity<Map<String, Object>> offering() {
+    public ResponseEntity<OfferingResponse> offering() {
         OfferingSnapshot snapshot = service.snapshot();
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("capacity", snapshot.capacity());
-        body.put("enrolled", snapshot.enrolled());
-        body.put("waitlist", snapshot.waitlist());
-        return ResponseEntity.ok(body);
+        return ResponseEntity.ok(new OfferingResponse(snapshot.capacity(), snapshot.enrolled(), snapshot.waitlist()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    ResponseEntity<Map<String, Object>> blankOrMissingLearnerId() {
+    ResponseEntity<ErrorResponse> blankOrMissingLearnerId() {
         return invalidRequest("learnerId must not be blank");
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    ResponseEntity<Map<String, Object>> malformedBody() {
+    ResponseEntity<ErrorResponse> malformedBody() {
         return invalidRequest("request body must be JSON like {\"learnerId\": \"...\"}");
     }
 
-    private static ResponseEntity<Map<String, Object>> invalidRequest(String message) {
-        return ResponseEntity.badRequest().body(Map.of("result", "INVALID_REQUEST", "message", message));
+    private static ResponseEntity<ErrorResponse> invalidRequest(String message) {
+        return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_REQUEST", message));
+    }
+
+    /** {@code waitlistPosition} is omitted from the JSON unless the learner is waitlisted. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record EnrollResponse(EnrollStatus result, String learnerId, Integer waitlistPosition) {
+    }
+
+    /** {@code promoted} is serialized as null and {@code removedIneligible} as [] when not relevant. */
+    public record DropResponse(DropStatus result, String learnerId, String promoted, List<String> removedIneligible) {
+    }
+
+    public record OfferingResponse(int capacity, List<String> enrolled, List<String> waitlist) {
+    }
+
+    public record ErrorResponse(String result, String message) {
     }
 }

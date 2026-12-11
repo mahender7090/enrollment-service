@@ -2,24 +2,26 @@ package com.example.enrollment.domain;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Enroll, drop and FIFO waitlist promotion for one offering. A single lock guards every
+ * Enroll, drop and FIFO waitlist promotion for one offering. The offering's lock guards every
  * operation, so each check-then-act (including the whole drop + promotion) is atomic.
  */
 public class EnrollmentService {
     private final CourseOffering offering;
     private final LearnerDirectory learners;
-    private final ReentrantLock lock = new ReentrantLock();
 
     public EnrollmentService(CourseOffering offering, LearnerDirectory learners) {
-        this.offering = offering;
-        this.learners = learners;
+        this.offering = Objects.requireNonNull(offering, "offering");
+        this.learners = Objects.requireNonNull(learners, "learners");
     }
 
     public EnrollResult enroll(String learnerId) {
+        Objects.requireNonNull(learnerId, "learnerId");
+        ReentrantLock lock = offering.lock;
         lock.lock();
         try {
             Optional<Learner> learner = learners.find(learnerId);
@@ -50,6 +52,8 @@ public class EnrollmentService {
     }
 
     public DropResult drop(String learnerId) {
+        Objects.requireNonNull(learnerId, "learnerId");
+        ReentrantLock lock = offering.lock;
         lock.lock();
         try {
             if (offering.enrolled.remove(learnerId)) {
@@ -65,6 +69,7 @@ public class EnrollmentService {
     }
 
     public OfferingSnapshot snapshot() {
+        ReentrantLock lock = offering.lock;
         lock.lock();
         try {
             return new OfferingSnapshot(offering.capacity, new ArrayList<>(offering.enrolled), offering.waitlist);

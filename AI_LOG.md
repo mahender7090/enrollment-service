@@ -69,3 +69,8 @@ Scaffold a spring boot application with minimal dependecies required for this pr
 - **Prompt (verbatim):** Implement the controller to make the web tests pass
 - **AI response summary:** Implemented `EnrollmentController` as a thin mapping layer (results to 201/202/200/404/422, drop to 200/404, GET snapshot) with `@NotBlank` on `EnrollRequest` and handlers returning 400 `INVALID_REQUEST` for blank, missing or malformed bodies. All 43 tests pass (28 domain, 14 web, 1 context), and a curl run against the started app returned the expected statuses and bodies.
 - **Files changed:** web/EnrollmentController.java, web/EnrollRequest.java, AI_LOG.md
+
+### Entry 13 — Senior Java code review with fixes
+- **Prompt (verbatim):** Consider yourself as a Senior reviewer for java and spot bugs or non-adherence to Java coding standards and report them in a md file and also fix them immediately without breaking the functionality
+- **AI response summary:** Reviewed all code, lint output and live-app probes; wrote REVIEW.md with 6 fixed findings and 7 reported-only items. Fixes: per-offering lock moved into `CourseOffering`, numeric/boolean `learnerId` now rejected with 400, typed response records instead of `Map<String,Object>`, null guards, `-Xlint:all`, IDE ignores. Added 9 tests (52 total, all green); existing tests untouched.
+- **Files changed:** REVIEW.md, domain/CourseOffering.java, domain/EnrollmentService.java, web/EnrollmentController.java, config/JacksonConfig.java, build.gradle.kts, .gitignore, EnrollmentServiceHardeningTest.java, EnrollmentControllerEdgeCaseTest.java, AI_LOG.md

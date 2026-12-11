@@ -24,6 +24,10 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+tasks.withType<JavaCompile> {
+    options.compilerArgs.add("-Xlint:all,-processing")
+}
+
 tasks.test {
     useJUnitPlatform()
 }
