@@ -32,3 +32,8 @@ Lastly, capacity should always be >= 0. If it's 0, then every new enrollment goe
 - **Prompt (verbatim):** Looks good. In previous edit, I deliberately removed Decision and Verification sections from CLAUDE.md as AI_LOG.md is already capturing it in my prompt and your response. So, adapt this and move to design the openAPI spec for this
 - **AI response summary:** Wrote hand-authored docs/openapi.yaml for the three endpoints with all result codes and HTTP statuses per CLAUDE.md. Added `INVALID_REQUEST` for the 400 body and `promoted`/`removedIneligible`/`waitlistPosition` fields. Removed the stale Decision/Verification TODO lines from Entry 4.
 - **Files changed:** docs/openapi.yaml, AI_LOG.md
+
+### Entry 6 — Fix Redocly security errors
+- **Prompt (verbatim):** The redocly linter shows 3 errors and they all point to security. As we don't need security for this api's, just add an empty security [] and commit it
+- **AI response summary:** Added a top-level `security: []` to docs/openapi.yaml, declaring that no operation requires authentication. This addresses the three security-defined lint errors; I did not re-run Redocly.
+- **Files changed:** docs/openapi.yaml, AI_LOG.md

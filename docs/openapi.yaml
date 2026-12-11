@@ -8,6 +8,7 @@ info:
     Business outcomes are results, not errors; see DESIGN.md for the policy table.
 servers:
   - url: http://localhost:8080
+security: []
 paths:
   /offering:
     get:
