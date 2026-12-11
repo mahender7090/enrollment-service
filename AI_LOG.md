@@ -27,5 +27,8 @@ Lastly, capacity should always be >= 0. If it's 0, then every new enrollment goe
 - **Prompt (verbatim):** Add an assumptions section and it's tradeoff too just to keep it clear.
 - **AI response summary:** Added section 9 to DESIGN.md as a table of 12 assumptions, each with its tradeoff. Renumbered the decisions section to 10.
 - **Files changed:** DESIGN.md, AI_LOG.md
-- **Decision:** TODO (human)
-- **Verification:** TODO (human)
+
+### Entry 5 — OpenAPI spec
+- **Prompt (verbatim):** Looks good. In previous edit, I deliberately removed Decision and Verification sections from CLAUDE.md as AI_LOG.md is already capturing it in my prompt and your response. So, adapt this and move to design the openAPI spec for this
+- **AI response summary:** Wrote hand-authored docs/openapi.yaml for the three endpoints with all result codes and HTTP statuses per CLAUDE.md. Added `INVALID_REQUEST` for the 400 body and `promoted`/`removedIneligible`/`waitlistPosition` fields. Removed the stale Decision/Verification TODO lines from Entry 4.
+- **Files changed:** docs/openapi.yaml, AI_LOG.md
