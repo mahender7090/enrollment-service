@@ -122,7 +122,7 @@ components:
         waitlistPosition:
           type: integer
           minimum: 1
-          description: 1-based position; present only for WAITLISTED and ALREADY_WAITLISTED.
+          description: 1-based position; present only for WAITLISTED and ALREADY_WAITLISTED, omitted otherwise.
     DropResponse:
       type: object
       required: [result]
@@ -134,11 +134,11 @@ components:
         promoted:
           type: string
           nullable: true
-          description: Learner promoted into the freed seat, if any. Only for DROPPED.
+          description: Learner promoted into the freed seat. Null when nobody was promoted or the result is not DROPPED.
         removedIneligible:
           type: array
           items: { type: string }
-          description: Waitlisted learners removed at promotion as no longer eligible (REMOVED_INELIGIBLE), in queue order. Only for DROPPED.
+          description: Waitlisted learners removed at promotion as no longer eligible (REMOVED_INELIGIBLE), in queue order. Empty when none apply or the result is not DROPPED.
     OfferingSnapshot:
       type: object
       required: [capacity, enrolled, waitlist]

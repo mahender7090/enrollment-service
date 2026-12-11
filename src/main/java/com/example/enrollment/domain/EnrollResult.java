@@ -1,10 +1,8 @@
 package com.example.enrollment.domain;
 
-public enum EnrollResult {
-    ENROLLED,
-    WAITLISTED,
-    ALREADY_ENROLLED,
-    ALREADY_WAITLISTED,
-    PREREQUISITE_NOT_MET,
-    UNKNOWN_LEARNER
+/**
+ * Outcome of an enroll request. {@code waitlistPosition} is 1-based and only set for
+ * WAITLISTED and ALREADY_WAITLISTED; it is null for every other status.
+ */
+public record EnrollResult(EnrollStatus status, Integer waitlistPosition) {
 }

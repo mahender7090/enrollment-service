@@ -50,10 +50,17 @@ class EnrollmentServiceTest {
         eligible("a");
         var service = serviceWithCapacity(2);
 
-        assertThat(service.enroll("a")).isEqualTo(EnrollResult.ENROLLED);
+        assertThat(service.enroll("a").status()).isEqualTo(EnrollStatus.ENROLLED);
 
         assertThat(service.snapshot().enrolled()).containsExactly("a");
         assertThat(service.snapshot().waitlist()).isEmpty();
+    }
+
+    @Test
+    void enrolledResultHasNoWaitlistPosition() {
+        eligible("a");
+
+        assertThat(serviceWithCapacity(1).enroll("a")).isEqualTo(new EnrollResult(EnrollStatus.ENROLLED, null));
     }
 
     @Test
@@ -62,8 +69,8 @@ class EnrollmentServiceTest {
         var service = serviceWithCapacity(1);
         service.enroll("a");
 
-        assertThat(service.enroll("b")).isEqualTo(EnrollResult.WAITLISTED);
-        assertThat(service.enroll("c")).isEqualTo(EnrollResult.WAITLISTED);
+        assertThat(service.enroll("b")).isEqualTo(new EnrollResult(EnrollStatus.WAITLISTED, 1));
+        assertThat(service.enroll("c")).isEqualTo(new EnrollResult(EnrollStatus.WAITLISTED, 2));
 
         assertThat(service.snapshot().enrolled()).containsExactly("a");
         assertThat(service.snapshot().waitlist()).containsExactly("b", "c");
@@ -76,7 +83,7 @@ class EnrollmentServiceTest {
         service.enroll("a");
         var before = service.snapshot();
 
-        assertThat(service.enroll("a")).isEqualTo(EnrollResult.ALREADY_ENROLLED);
+        assertThat(service.enroll("a").status()).isEqualTo(EnrollStatus.ALREADY_ENROLLED);
 
         assertThat(service.snapshot()).isEqualTo(before);
     }
@@ -89,7 +96,7 @@ class EnrollmentServiceTest {
         service.enroll("b");
         var before = service.snapshot();
 
-        assertThat(service.enroll("b")).isEqualTo(EnrollResult.ALREADY_WAITLISTED);
+        assertThat(service.enroll("b")).isEqualTo(new EnrollResult(EnrollStatus.ALREADY_WAITLISTED, 1));
 
         assertThat(service.snapshot()).isEqualTo(before);
     }
@@ -99,7 +106,7 @@ class EnrollmentServiceTest {
         var service = serviceWithCapacity(1);
         var before = service.snapshot();
 
-        assertThat(service.enroll("ghost")).isEqualTo(EnrollResult.UNKNOWN_LEARNER);
+        assertThat(service.enroll("ghost").status()).isEqualTo(EnrollStatus.UNKNOWN_LEARNER);
 
         assertThat(service.snapshot()).isEqualTo(before);
     }
@@ -110,9 +117,9 @@ class EnrollmentServiceTest {
         ineligible("x");
         var service = serviceWithCapacity(1);
 
-        assertThat(service.enroll("x")).isEqualTo(EnrollResult.PREREQUISITE_NOT_MET); // seat free
+        assertThat(service.enroll("x").status()).isEqualTo(EnrollStatus.PREREQUISITE_NOT_MET); // seat free
         service.enroll("a");
-        assertThat(service.enroll("x")).isEqualTo(EnrollResult.PREREQUISITE_NOT_MET); // full
+        assertThat(service.enroll("x").status()).isEqualTo(EnrollStatus.PREREQUISITE_NOT_MET); // full
 
         assertThat(service.snapshot().enrolled()).containsExactly("a");
         assertThat(service.snapshot().waitlist()).isEmpty();
@@ -123,8 +130,8 @@ class EnrollmentServiceTest {
         eligible("a", "b");
         var service = serviceWithCapacity(0);
 
-        assertThat(service.enroll("a")).isEqualTo(EnrollResult.WAITLISTED);
-        assertThat(service.enroll("b")).isEqualTo(EnrollResult.WAITLISTED);
+        assertThat(service.enroll("a").status()).isEqualTo(EnrollStatus.WAITLISTED);
+        assertThat(service.enroll("b").status()).isEqualTo(EnrollStatus.WAITLISTED);
 
         assertThat(service.snapshot().enrolled()).isEmpty();
         assertThat(service.snapshot().waitlist()).containsExactly("a", "b");
@@ -150,7 +157,7 @@ class EnrollmentServiceTest {
         DropResult result = service.drop("a");
 
         assertThat(result.status()).isEqualTo(DropStatus.DROPPED);
-        assertThat(result.promoted()).contains("b");
+        assertThat(result.promoted()).isEqualTo("b");
         assertThat(result.removedIneligible()).isEmpty();
         assertThat(service.snapshot().enrolled()).containsExactly("b");
         assertThat(service.snapshot().waitlist()).containsExactly("c", "d");
@@ -167,7 +174,7 @@ class EnrollmentServiceTest {
 
         DropResult result = service.drop("a");
 
-        assertThat(result.promoted()).contains("c");
+        assertThat(result.promoted()).isEqualTo("c");
         assertThat(result.removedIneligible()).containsExactly("b");
         assertThat(service.snapshot().enrolled()).containsExactly("c");
         assertThat(service.snapshot().waitlist()).isEmpty();
@@ -182,7 +189,7 @@ class EnrollmentServiceTest {
 
         DropResult result = service.drop("a");
 
-        assertThat(result.promoted()).contains("e");
+        assertThat(result.promoted()).isEqualTo("e");
         assertThat(result.removedIneligible()).containsExactly("b", "c", "d");
         assertThat(service.snapshot().enrolled()).containsExactly("e");
     }
@@ -199,7 +206,7 @@ class EnrollmentServiceTest {
         DropResult result = service.drop("a");
 
         assertThat(result.status()).isEqualTo(DropStatus.DROPPED);
-        assertThat(result.promoted()).isEmpty();
+        assertThat(result.promoted()).isNull();
         assertThat(result.removedIneligible()).containsExactly("b", "c");
         assertThat(service.snapshot().enrolled()).isEmpty();
         assertThat(service.snapshot().waitlist()).isEmpty();
@@ -210,12 +217,12 @@ class EnrollmentServiceTest {
         eligible("a", "b");
         var service = serviceWithCapacity(1);
         service.enroll("a");
-        assertThat(service.enroll("b")).isEqualTo(EnrollResult.WAITLISTED);
+        assertThat(service.enroll("b").status()).isEqualTo(EnrollStatus.WAITLISTED);
         records.put("b", new Learner("b", Set.of())); // completed course revoked
 
         DropResult result = service.drop("a");
 
-        assertThat(result.promoted()).isEmpty();
+        assertThat(result.promoted()).isNull();
         assertThat(result.removedIneligible()).containsExactly("b");
     }
 
@@ -229,7 +236,7 @@ class EnrollmentServiceTest {
 
         DropResult result = service.drop("a");
 
-        assertThat(result.promoted()).isEmpty();
+        assertThat(result.promoted()).isNull();
         assertThat(result.removedIneligible()).containsExactly("b");
     }
 
@@ -244,7 +251,7 @@ class EnrollmentServiceTest {
         DropResult result = service.drop("b");
 
         assertThat(result.status()).isEqualTo(DropStatus.REMOVED_FROM_WAITLIST);
-        assertThat(result.promoted()).isEmpty();
+        assertThat(result.promoted()).isNull();
         assertThat(service.snapshot().enrolled()).containsExactly("a");
         assertThat(service.snapshot().waitlist()).containsExactly("c");
     }
@@ -256,7 +263,11 @@ class EnrollmentServiceTest {
         service.enroll("a");
         var before = service.snapshot();
 
-        assertThat(service.drop("ghost").status()).isEqualTo(DropStatus.NOT_ENROLLED);
+        DropResult result = service.drop("ghost");
+
+        assertThat(result.status()).isEqualTo(DropStatus.NOT_ENROLLED);
+        assertThat(result.promoted()).isNull();
+        assertThat(result.removedIneligible()).isEmpty();
 
         assertThat(service.snapshot()).isEqualTo(before);
     }
@@ -285,8 +296,8 @@ class EnrollmentServiceTest {
         service.enroll("b");
         service.drop("a"); // b promoted
 
-        assertThat(service.enroll("a")).isEqualTo(EnrollResult.WAITLISTED);
-        assertThat(service.enroll("c")).isEqualTo(EnrollResult.WAITLISTED);
+        assertThat(service.enroll("a").status()).isEqualTo(EnrollStatus.WAITLISTED);
+        assertThat(service.enroll("c").status()).isEqualTo(EnrollStatus.WAITLISTED);
 
         assertThat(service.snapshot().waitlist()).containsExactly("a", "c");
     }
@@ -335,22 +346,22 @@ class EnrollmentServiceTest {
         var service = serviceWithCapacity(capacity);
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         CountDownLatch start = new CountDownLatch(1);
-        List<Future<EnrollResult>> futures = new ArrayList<>();
+        List<Future<EnrollStatus>> futures = new ArrayList<>();
         for (String id : ids) {
             futures.add(pool.submit(() -> {
                 start.await();
-                return service.enroll(id);
+                return service.enroll(id).status();
             }));
         }
         start.countDown();
-        List<EnrollResult> results = new ArrayList<>();
-        for (Future<EnrollResult> f : futures) results.add(f.get(10, TimeUnit.SECONDS));
+        List<EnrollStatus> results = new ArrayList<>();
+        for (Future<EnrollStatus> f : futures) results.add(f.get(10, TimeUnit.SECONDS));
         pool.shutdown();
 
         OfferingSnapshot s = service.snapshot();
         assertThat(s.enrolled()).hasSize(capacity);
         assertThat(s.waitlist()).hasSize(threads - capacity);
-        assertThat(new HashSet<>(results)).containsExactlyInAnyOrder(EnrollResult.ENROLLED, EnrollResult.WAITLISTED);
+        assertThat(new HashSet<>(results)).containsExactlyInAnyOrder(EnrollStatus.ENROLLED, EnrollStatus.WAITLISTED);
         assertInvariants(s);
     }
 }

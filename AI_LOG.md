@@ -43,3 +43,9 @@ Lastly, capacity should always be >= 0. If it's 0, then every new enrollment goe
 Scaffold a spring boot application with minimal dependecies required for this project and add failing test cases to it. Validate that the project builds and starts up correctly.
 - **AI response summary:** Hand-wrote the Gradle Kotlin build (Spring Boot 3.5.0, Java 21, web/validation/test only), wrapper, domain/web/config skeleton whose methods throw "not implemented", and fixture data. Added 21 domain tests, 13 `@WebMvcTest` status-mapping tests and a context-load test. `./gradlew build -x test` passes, the app starts on :8080, and `./gradlew test` gives 35 tests with 34 failing and the context test passing.
 - **Files changed:** build.gradle.kts, settings.gradle.kts, gradlew, gradlew.bat, gradle/wrapper/*, .gitignore, src/main/resources/application.properties, src/main/java/com/example/enrollment/** (EnrollmentApplication, domain/*, web/*, config/FixtureConfig), src/test/java/com/example/enrollment/** (EnrollmentServiceTest, EnrollmentControllerTest, EnrollmentApplicationTests), AI_LOG.md
+
+### Entry 8 — Richer enroll result; nullable promoted on drop
+- **Prompt (verbatim):** 1. Ok
+2. Let enroll get a richer type. Let drop return promoted and removedIneligiible but as null and empty when not relevant.
+- **AI response summary:** Split the enroll enum into `EnrollStatus` plus a new `EnrollResult(status, waitlistPosition)` record, and changed `DropResult.promoted` from `Optional<String>` to a nullable `String` with `removedIneligible` empty when not relevant. Updated the domain and web tests (position assertions, null promoted) and the OpenAPI descriptions. Still stubs only: 36 of 37 tests fail, the context test passes.
+- **Files changed:** domain/EnrollStatus.java, domain/EnrollResult.java, domain/DropResult.java, EnrollmentServiceTest.java, EnrollmentControllerTest.java, docs/openapi.yaml, AI_LOG.md
