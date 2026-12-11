@@ -104,8 +104,5 @@ After completing each task I give you, append an entry to `AI_LOG.md` in this ex
 - **Prompt (verbatim):** <my prompt>
 - **AI response summary:** <2–3 lines, factual>
 - **Files changed:** <list>
-- **Decision:** TODO (human)
-- **Verification:** TODO (human)
 ```
 
-Never fill in Decision or Verification yourself. I write those.

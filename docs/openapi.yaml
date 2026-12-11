@@ -1,0 +1,159 @@
+openapi: 3.0.3
+info:
+  title: Enrollment Service API
+  version: 0.1.0
+  description: |
+    Enroll, drop, and FIFO waitlist promotion for a single course offering.
+    Hand-written documentation (no code generation). Every response body includes `result`.
+    Business outcomes are results, not errors; see DESIGN.md for the policy table.
+servers:
+  - url: http://localhost:8080
+security: []
+paths:
+  /offering:
+    get:
+      operationId: getOffering
+      summary: Current state of the offering
+      responses:
+        '200':
+          description: Immutable snapshot taken under the offering lock.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingSnapshot'
+  /offering/enrollments:
+    post:
+      operationId: enroll
+      summary: Enroll, or join the waitlist when the offering is full
+      description: |
+        Eligibility is checked at request time (P3). With `capacity = 0` every eligible
+        request is waitlisted (P0). Rejected requests leave state unchanged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollRequest'
+      responses:
+        '201':
+          description: Seat taken.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollResponse' }
+              example: { result: ENROLLED, learnerId: l-1 }
+        '202':
+          description: Offering full; appended to the end of the waitlist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollResponse' }
+              example: { result: WAITLISTED, learnerId: l-9, waitlistPosition: 3 }
+        '200':
+          description: Learner already holds a place. No state change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollResponse' }
+              example: { result: ALREADY_ENROLLED, learnerId: l-1 }
+        '400':
+          description: Malformed JSON or missing/blank `learnerId`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example: { result: INVALID_REQUEST, message: learnerId must not be blank }
+        '404':
+          description: Unknown learner. No state change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollResponse' }
+              example: { result: UNKNOWN_LEARNER, learnerId: l-404 }
+        '422':
+          description: Prerequisites not met. Never enrolled, never waitlisted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollResponse' }
+              example: { result: PREREQUISITE_NOT_MET, learnerId: l-5 }
+  /offering/enrollments/{learnerId}:
+    delete:
+      operationId: drop
+      summary: Drop an enrollment or leave the waitlist
+      description: |
+        Dropping an enrolled learner runs FIFO skip-and-remove promotion (P8, P10),
+        re-reading each candidate's current record. Dropping a waitlisted learner never promotes.
+      parameters:
+        - name: learnerId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Dropped, or removed from the waitlist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DropResponse' }
+              examples:
+                dropped:
+                  value:
+                    result: DROPPED
+                    learnerId: l-1
+                    promoted: l-4
+                    removedIneligible: [l-2, l-3]
+                removedFromWaitlist:
+                  value: { result: REMOVED_FROM_WAITLIST, learnerId: l-9 }
+        '404':
+          description: Not enrolled or waitlisted (including repeated drop or unknown learner). No state change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DropResponse' }
+              example: { result: NOT_ENROLLED, learnerId: l-1 }
+components:
+  schemas:
+    EnrollRequest:
+      type: object
+      required: [learnerId]
+      properties:
+        learnerId: { type: string, minLength: 1 }
+    EnrollResponse:
+      type: object
+      required: [result]
+      properties:
+        result:
+          type: string
+          enum: [ENROLLED, WAITLISTED, ALREADY_ENROLLED, ALREADY_WAITLISTED, PREREQUISITE_NOT_MET, UNKNOWN_LEARNER]
+        learnerId: { type: string }
+        waitlistPosition:
+          type: integer
+          minimum: 1
+          description: 1-based position; present only for WAITLISTED and ALREADY_WAITLISTED, omitted otherwise.
+    DropResponse:
+      type: object
+      required: [result]
+      properties:
+        result:
+          type: string
+          enum: [DROPPED, REMOVED_FROM_WAITLIST, NOT_ENROLLED]
+        learnerId: { type: string }
+        promoted:
+          type: string
+          nullable: true
+          description: Learner promoted into the freed seat. Null when nobody was promoted or the result is not DROPPED.
+        removedIneligible:
+          type: array
+          items: { type: string }
+          description: Waitlisted learners removed at promotion as no longer eligible (REMOVED_INELIGIBLE), in queue order. Empty when none apply or the result is not DROPPED.
+    OfferingSnapshot:
+      type: object
+      required: [capacity, enrolled, waitlist]
+      properties:
+        capacity: { type: integer, minimum: 0 }
+        enrolled:
+          type: array
+          items: { type: string }
+        waitlist:
+          type: array
+          description: Learner ids in FIFO order.
+          items: { type: string }
+    ErrorResponse:
+      type: object
+      required: [result]
+      properties:
+        result: { type: string, enum: [INVALID_REQUEST] }
+        message: { type: string }
