@@ -79,3 +79,8 @@ Scaffold a spring boot application with minimal dependecies required for this pr
 - **Prompt (verbatim):** Go ahead and Do the test cleanup
 - **AI response summary:** Rewrote `concurrentEnrollmentsNeverExceedCapacity` to use the shared `runConcurrently` helper instead of a hand-rolled executor that leaked on failure. Assertions are unchanged; 52 tests pass on three consecutive runs. Moved R6 to "Fixed" (F7) in REVIEW.md.
 - **Files changed:** src/test/java/com/example/enrollment/domain/EnrollmentServiceTest.java, REVIEW.md, AI_LOG.md
+
+### Entry 15 — Update README
+- **Prompt (verbatim):** Update the readme
+- **AI response summary:** Rewrote README.md with requirements, build/test/run commands, fixture data, API summary with curl examples, project layout and a concurrency note. Kept the original description and clarified that a dropped learner may re-enroll and that promotion re-checks eligibility.
+- **Files changed:** README.md, AI_LOG.md
