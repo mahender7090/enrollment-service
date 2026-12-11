@@ -341,25 +341,15 @@ class EnrollmentServiceTest {
     void concurrentEnrollmentsNeverExceedCapacity() throws Exception {
         int threads = 50;
         int capacity = 10;
-        List<String> ids = new ArrayList<>();
-        for (int i = 0; i < threads; i++) {
-            ids.add("l-" + i);
-            eligible("l-" + i);
-        }
         var service = serviceWithCapacity(capacity);
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        CountDownLatch start = new CountDownLatch(1);
-        List<Future<EnrollStatus>> futures = new ArrayList<>();
-        for (String id : ids) {
-            futures.add(pool.submit(() -> {
-                start.await();
-                return service.enroll(id).status();
-            }));
+        List<Callable<EnrollStatus>> tasks = new ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            String id = "l-" + i;
+            eligible(id);
+            tasks.add(() -> service.enroll(id).status());
         }
-        start.countDown();
-        List<EnrollStatus> results = new ArrayList<>();
-        for (Future<EnrollStatus> f : futures) results.add(f.get(10, TimeUnit.SECONDS));
-        pool.shutdown();
+
+        List<EnrollStatus> results = runConcurrently(tasks);
 
         OfferingSnapshot s = service.snapshot();
         assertThat(s.enrolled()).hasSize(capacity);

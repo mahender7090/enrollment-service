@@ -74,3 +74,8 @@ Scaffold a spring boot application with minimal dependecies required for this pr
 - **Prompt (verbatim):** Consider yourself as a Senior reviewer for java and spot bugs or non-adherence to Java coding standards and report them in a md file and also fix them immediately without breaking the functionality
 - **AI response summary:** Reviewed all code, lint output and live-app probes; wrote REVIEW.md with 6 fixed findings and 7 reported-only items. Fixes: per-offering lock moved into `CourseOffering`, numeric/boolean `learnerId` now rejected with 400, typed response records instead of `Map<String,Object>`, null guards, `-Xlint:all`, IDE ignores. Added 9 tests (52 total, all green); existing tests untouched.
 - **Files changed:** REVIEW.md, domain/CourseOffering.java, domain/EnrollmentService.java, web/EnrollmentController.java, config/JacksonConfig.java, build.gradle.kts, .gitignore, EnrollmentServiceHardeningTest.java, EnrollmentControllerEdgeCaseTest.java, AI_LOG.md
+
+### Entry 14 — Test cleanup (R6)
+- **Prompt (verbatim):** Go ahead and Do the test cleanup
+- **AI response summary:** Rewrote `concurrentEnrollmentsNeverExceedCapacity` to use the shared `runConcurrently` helper instead of a hand-rolled executor that leaked on failure. Assertions are unchanged; 52 tests pass on three consecutive runs. Moved R6 to "Fixed" (F7) in REVIEW.md.
+- **Files changed:** src/test/java/com/example/enrollment/domain/EnrollmentServiceTest.java, REVIEW.md, AI_LOG.md

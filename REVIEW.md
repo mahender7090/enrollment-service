@@ -16,6 +16,7 @@ Severity: **High** = can produce wrong behavior, **Medium** = correctness/robust
 | F4 | Medium | **No null guards in the domain.** `enroll(null)`/`drop(null)` surfaced as an incidental `NullPointerException` deep in `ConcurrentHashMap.get`; constructor args unchecked. | `Objects.requireNonNull` on the service constructor and on `learnerId` in `enroll`/`drop`. | New `nullLearnerIdIsRejectedExplicitly`. |
 | F5 | Low | **Lint was off.** Standard practice is to compile with warnings on. | `-Xlint:all,-processing` added to `JavaCompile`; the build is warning-free. | `compileJava --rerun-tasks`. |
 | F6 | Low | **`.gitignore` missed IDE/build output** (`.idea/`, `*.iml`, `.vscode/`, `out/`). | Entries added. | — |
+| F7 | Low | **Test pool leak (was R6).** `EnrollmentServiceTest.concurrentEnrollmentsNeverExceedCapacity` hand-rolled its executor and did not shut it down if an assertion or timeout threw. | Rewritten to use the shared `runConcurrently` helper (shuts down in `finally`). Assertions unchanged. | 3 consecutive full green runs (52 tests). |
 
 ## Reported, not changed
 
@@ -26,7 +27,6 @@ Severity: **High** = can produce wrong behavior, **Medium** = correctness/robust
 | R3 | Low | `GET /offering` has no `result` field (same `CLAUDE.md` wording). | Matches the reviewed OpenAPI spec. |
 | R4 | Low | `CourseOffering.id` is stored but never read. | Part of the documented model; harmless. |
 | R5 | Low | Waitlist is an `ArrayList`: `indexOf`, `remove(0)` and `remove(Object)` are O(n). | Irrelevant at this scale; clarity wins. Revisit only if waitlists grow large. |
-| R6 | Low | Test code: `EnrollmentServiceTest.concurrentEnrollmentsNeverExceedCapacity` does not shut its pool down if an assertion throws (the newer tests use `shutdownNow` in `finally`); the helper reads two overlapping 50-thread patterns. | `CLAUDE.md` forbids editing existing tests without your agreement. Easy follow-up: reuse `runConcurrently`. |
 | R7 | Low | `EnrollResult` does not enforce "`waitlistPosition` non-null iff waitlisted" in its constructor. | An existing web test builds `WAITLISTED` with a null position; enforcing it would break that test. |
 
 ## Checked and found sound
