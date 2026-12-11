@@ -10,11 +10,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 
 class EnrollmentServiceTest {
@@ -363,5 +365,160 @@ class EnrollmentServiceTest {
         assertThat(s.waitlist()).hasSize(threads - capacity);
         assertThat(new HashSet<>(results)).containsExactlyInAnyOrder(EnrollStatus.ENROLLED, EnrollStatus.WAITLISTED);
         assertInvariants(s);
+    }
+
+    // ---- concurrency: races between operations ----
+
+    /** Releases all tasks at once and returns their results; each task runs on its own thread. */
+    private static <T> List<T> runConcurrently(List<Callable<T>> tasks) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<T>> futures = new ArrayList<>();
+            for (Callable<T> task : tasks) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return task.call();
+                }));
+            }
+            start.countDown();
+            List<T> results = new ArrayList<>();
+            for (Future<T> f : futures) results.add(f.get(10, TimeUnit.SECONDS));
+            return results;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void sameLearnerEnrollingConcurrentlyIsEnrolledExactlyOnce() throws Exception {
+        eligible("a");
+        var service = serviceWithCapacity(5);
+        List<Callable<EnrollStatus>> tasks = new ArrayList<>();
+        for (int i = 0; i < 20; i++) tasks.add(() -> service.enroll("a").status());
+
+        List<EnrollStatus> results = runConcurrently(tasks);
+
+        assertThat(results).filteredOn(r -> r == EnrollStatus.ENROLLED).hasSize(1);
+        assertThat(results).filteredOn(r -> r == EnrollStatus.ALREADY_ENROLLED).hasSize(19);
+        assertThat(service.snapshot().enrolled()).containsExactly("a");
+        assertThat(service.snapshot().waitlist()).isEmpty();
+    }
+
+    @Test
+    void sameLearnerJoiningFullWaitlistConcurrentlyIsQueuedExactlyOnce() throws Exception {
+        eligible("a", "b");
+        var service = serviceWithCapacity(1);
+        service.enroll("a");
+        List<Callable<EnrollStatus>> tasks = new ArrayList<>();
+        for (int i = 0; i < 20; i++) tasks.add(() -> service.enroll("b").status());
+
+        List<EnrollStatus> results = runConcurrently(tasks);
+
+        assertThat(results).filteredOn(r -> r == EnrollStatus.WAITLISTED).hasSize(1);
+        assertThat(results).filteredOn(r -> r == EnrollStatus.ALREADY_WAITLISTED).hasSize(19);
+        assertThat(service.snapshot().waitlist()).containsExactly("b");
+    }
+
+    @Test
+    void sameLearnerDroppingConcurrentlyIsDroppedOncePromotesOnceAndNeverOverfills() throws Exception {
+        eligible("a", "b", "c");
+        var service = serviceWithCapacity(1);
+        service.enroll("a");
+        service.enroll("b");
+        service.enroll("c");
+        List<Callable<DropResult>> tasks = new ArrayList<>();
+        for (int i = 0; i < 20; i++) tasks.add(() -> service.drop("a"));
+
+        List<DropResult> results = runConcurrently(tasks);
+
+        assertThat(results).filteredOn(r -> r.status() == DropStatus.DROPPED).hasSize(1);
+        assertThat(results).filteredOn(r -> r.status() == DropStatus.NOT_ENROLLED).hasSize(19);
+        assertThat(results).filteredOn(r -> r.promoted() != null).extracting(DropResult::promoted).containsExactly("b");
+        assertThat(service.snapshot().enrolled()).containsExactly("b");
+        assertThat(service.snapshot().waitlist()).containsExactly("c");
+    }
+
+    /**
+     * If drop (seat release + promotion) were not atomic with enroll, a new enroller could see the
+     * freed seat before the head of the waitlist is promoted and take it. Whichever of the two runs
+     * first, the waitlisted learner must hold the seat and the newcomer must queue behind them.
+     */
+    @Test
+    void newEnrollerNeverTakesSeatFreedByDropAheadOfWaitlistHead() throws Exception {
+        eligible("a", "b", "c");
+        for (int i = 0; i < 200; i++) {
+            var service = serviceWithCapacity(1);
+            service.enroll("a");
+            service.enroll("b"); // head of waitlist
+
+            runConcurrently(List.<Callable<Object>>of(() -> service.drop("a"), () -> service.enroll("c")));
+
+            OfferingSnapshot s = service.snapshot();
+            assertThat(s.enrolled()).as("iteration %d", i).containsExactly("b");
+            assertThat(s.waitlist()).as("iteration %d", i).containsExactly("c");
+        }
+    }
+
+    @Test
+    void concurrentDropsAndNewEnrollmentsPromoteWaitlistInFifoOrderBeforeNewcomers() throws Exception {
+        int capacity = 5;
+        var service = serviceWithCapacity(capacity);
+        List<String> seated = new ArrayList<>();
+        List<String> waiting = new ArrayList<>();
+        for (int i = 0; i < capacity; i++) seated.add("s-" + i);
+        for (int i = 0; i < 15; i++) waiting.add("w-" + i);
+        List<String> newcomers = new ArrayList<>();
+        for (int i = 0; i < 20; i++) newcomers.add("n-" + i);
+        eligible(seated.toArray(String[]::new));
+        eligible(waiting.toArray(String[]::new));
+        eligible(newcomers.toArray(String[]::new));
+        seated.forEach(service::enroll);
+        waiting.forEach(service::enroll);
+
+        List<Callable<Object>> tasks = new ArrayList<>();
+        seated.forEach(id -> tasks.add(() -> service.drop(id)));
+        newcomers.forEach(id -> tasks.add(() -> service.enroll(id)));
+        runConcurrently(tasks);
+
+        OfferingSnapshot s = service.snapshot();
+        assertThat(s.enrolled()).containsExactlyInAnyOrderElementsOf(waiting.subList(0, capacity));
+        assertThat(s.waitlist().subList(0, waiting.size() - capacity)).containsExactlyElementsOf(waiting.subList(capacity, waiting.size()));
+        assertThat(s.waitlist().subList(waiting.size() - capacity, s.waitlist().size())).containsExactlyInAnyOrderElementsOf(newcomers);
+        assertInvariants(s);
+    }
+
+    @Test
+    void snapshotsTakenWhileOperationsRunAlwaysSatisfyInvariants() throws Exception {
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < 40; i++) ids.add("l-" + i);
+        eligible(ids.toArray(String[]::new));
+        var service = serviceWithCapacity(5);
+        AtomicBoolean writing = new AtomicBoolean(true);
+        List<Callable<Object>> tasks = new ArrayList<>();
+        tasks.add(() -> {
+            while (writing.get()) assertInvariants(service.snapshot());
+            return null;
+        });
+        List<Callable<Object>> writers = new ArrayList<>();
+        ids.forEach(id -> writers.add(() -> {
+            service.enroll(id);
+            service.drop(id);
+            service.enroll(id);
+            return null;
+        }));
+        tasks.addAll(writers);
+        tasks.add(() -> {
+            try {
+                Thread.sleep(200);
+            } finally {
+                writing.set(false);
+            }
+            return null;
+        });
+
+        runConcurrently(tasks);
+
+        assertInvariants(service.snapshot());
     }
 }

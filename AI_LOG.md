@@ -49,3 +49,8 @@ Scaffold a spring boot application with minimal dependecies required for this pr
 2. Let enroll get a richer type. Let drop return promoted and removedIneligiible but as null and empty when not relevant.
 - **AI response summary:** Split the enroll enum into `EnrollStatus` plus a new `EnrollResult(status, waitlistPosition)` record, and changed `DropResult.promoted` from `Optional<String>` to a nullable `String` with `removedIneligible` empty when not relevant. Updated the domain and web tests (position assertions, null promoted) and the OpenAPI descriptions. Still stubs only: 36 of 37 tests fail, the context test passes.
 - **Files changed:** domain/EnrollStatus.java, domain/EnrollResult.java, domain/DropResult.java, EnrollmentServiceTest.java, EnrollmentControllerTest.java, docs/openapi.yaml, AI_LOG.md
+
+### Entry 9 — Race-condition tests
+- **Prompt (verbatim):** I see that the tests for race conditions are missing for example a leaner trying to enroll concurrently and if a drop executed outside a lock, a new enroller would get the freed seat before the first the person in the waitlist
+- **AI response summary:** Added six concurrency tests with a shared start-latch helper: same learner enrolling or joining the waitlist concurrently, same learner dropped concurrently, a drop racing a new enroller (200 iterations, waitlist head must keep the freed seat), concurrent drops mixed with 20 newcomers (FIFO order preserved), and snapshots read during writes. They fail against the stubs (all 28 domain tests now fail); no logic implemented.
+- **Files changed:** src/test/java/com/example/enrollment/domain/EnrollmentServiceTest.java, AI_LOG.md
