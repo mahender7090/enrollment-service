@@ -64,3 +64,8 @@ Scaffold a spring boot application with minimal dependecies required for this pr
 - **Prompt (verbatim):** Yes, apply the fix
 - **AI response summary:** Replaced `doesNotContainAnyElementsOf` with `Collections.disjoint` in the `assertInvariants` test helper (same check, but no longer throws on an empty waitlist). All 28 domain tests pass on three runs. As a mutation check, removing the lock from `drop` made `newEnrollerNeverTakesSeatFreedByDropAheadOfWaitlistHead` fail twice; the lock was then restored.
 - **Files changed:** src/test/java/com/example/enrollment/domain/EnrollmentServiceTest.java, AI_LOG.md
+
+### Entry 12 — Implement the controller
+- **Prompt (verbatim):** Implement the controller to make the web tests pass
+- **AI response summary:** Implemented `EnrollmentController` as a thin mapping layer (results to 201/202/200/404/422, drop to 200/404, GET snapshot) with `@NotBlank` on `EnrollRequest` and handlers returning 400 `INVALID_REQUEST` for blank, missing or malformed bodies. All 43 tests pass (28 domain, 14 web, 1 context), and a curl run against the started app returned the expected statuses and bodies.
+- **Files changed:** web/EnrollmentController.java, web/EnrollRequest.java, AI_LOG.md

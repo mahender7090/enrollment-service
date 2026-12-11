@@ -1,4 +1,6 @@
 package com.example.enrollment.web;
 
-public record EnrollRequest(String learnerId) {
+import jakarta.validation.constraints.NotBlank;
+
+public record EnrollRequest(@NotBlank String learnerId) {
 }
