@@ -37,3 +37,9 @@ Lastly, capacity should always be >= 0. If it's 0, then every new enrollment goe
 - **Prompt (verbatim):** The redocly linter shows 3 errors and they all point to security. As we don't need security for this api's, just add an empty security [] and commit it
 - **AI response summary:** Added a top-level `security: []` to docs/openapi.yaml, declaring that no operation requires authentication. This addresses the three security-defined lint errors; I did not re-run Redocly.
 - **Files changed:** docs/openapi.yaml, AI_LOG.md
+
+### Entry 7 — Scaffold Spring Boot app with failing tests
+- **Prompt (verbatim):** Okay. Now let's go ahead with the implementation. 
+Scaffold a spring boot application with minimal dependecies required for this project and add failing test cases to it. Validate that the project builds and starts up correctly.
+- **AI response summary:** Hand-wrote the Gradle Kotlin build (Spring Boot 3.5.0, Java 21, web/validation/test only), wrapper, domain/web/config skeleton whose methods throw "not implemented", and fixture data. Added 21 domain tests, 13 `@WebMvcTest` status-mapping tests and a context-load test. `./gradlew build -x test` passes, the app starts on :8080, and `./gradlew test` gives 35 tests with 34 failing and the context test passing.
+- **Files changed:** build.gradle.kts, settings.gradle.kts, gradlew, gradlew.bat, gradle/wrapper/*, .gitignore, src/main/resources/application.properties, src/main/java/com/example/enrollment/** (EnrollmentApplication, domain/*, web/*, config/FixtureConfig), src/test/java/com/example/enrollment/** (EnrollmentServiceTest, EnrollmentControllerTest, EnrollmentApplicationTests), AI_LOG.md
