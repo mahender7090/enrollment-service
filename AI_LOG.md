@@ -54,3 +54,8 @@ Scaffold a spring boot application with minimal dependecies required for this pr
 - **Prompt (verbatim):** I see that the tests for race conditions are missing for example a leaner trying to enroll concurrently and if a drop executed outside a lock, a new enroller would get the freed seat before the first the person in the waitlist
 - **AI response summary:** Added six concurrency tests with a shared start-latch helper: same learner enrolling or joining the waitlist concurrently, same learner dropped concurrently, a drop racing a new enroller (200 iterations, waitlist head must keep the freed seat), concurrent drops mixed with 20 newcomers (FIFO order preserved), and snapshots read during writes. They fail against the stubs (all 28 domain tests now fail); no logic implemented.
 - **Files changed:** src/test/java/com/example/enrollment/domain/EnrollmentServiceTest.java, AI_LOG.md
+
+### Entry 10 — Implement EnrollmentService
+- **Prompt (verbatim):** Implement EnrollmentService to make the tests pass
+- **AI response summary:** Implemented `enroll`, `drop`, `snapshot` and FIFO skip-and-remove promotion under a single `ReentrantLock`, re-reading each candidate from `LearnerDirectory`, and made `CourseOffering` reject negative capacity. 26 of 28 domain tests pass. The other 2 fail because the test helper `assertInvariants` calls AssertJ `doesNotContainAnyElementsOf`, which throws on an empty waitlist; a one-line test fix (`Collections.disjoint`) is pending your agreement. Controller tests are still stubbed.
+- **Files changed:** domain/EnrollmentService.java, domain/CourseOffering.java, AI_LOG.md

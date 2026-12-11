@@ -14,6 +14,9 @@ public class CourseOffering {
     final List<String> waitlist = new ArrayList<>();
 
     public CourseOffering(String id, int capacity, Set<String> prerequisiteCourseIds) {
+        if (capacity < 0) {
+            throw new IllegalArgumentException("capacity must be >= 0 but was " + capacity);
+        }
         this.id = id;
         this.capacity = capacity;
         this.prerequisiteCourseIds = Set.copyOf(prerequisiteCourseIds);
