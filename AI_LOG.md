@@ -84,3 +84,8 @@ Scaffold a spring boot application with minimal dependecies required for this pr
 - **Prompt (verbatim):** Update the readme
 - **AI response summary:** Rewrote README.md with requirements, build/test/run commands, fixture data, API summary with curl examples, project layout and a concurrency note. Kept the original description and clarified that a dropped learner may re-enroll and that promotion re-checks eligibility.
 - **Files changed:** README.md, AI_LOG.md
+
+### Entry 16 — Open pull request, remove unused branch
+- **Prompt (verbatim):** Create a pull request. I will review and merge it main. Delete the other branch which wasn't used
+- **AI response summary:** Opened PR #1 from `claude/enrollment-service-design-doc` into `main`. Deleting the unused remote branch `claude/funny-einstein-lvjc9g` (it only holds the original pre-rebase design commit) was refused by the GitHub proxy (HTTP 403), so it still exists and needs deleting by the user.
+- **Files changed:** AI_LOG.md
