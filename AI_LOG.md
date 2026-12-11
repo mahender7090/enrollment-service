@@ -22,3 +22,10 @@ q2: No max waitlist as of now.
 Lastly, capacity should always be >= 0. If it's 0, then every new enrollment goes to waitlist. Make this explicit
 - **AI response summary:** Reworded P3 as an entry-only check and made P10 re-read the learner's current record at promotion. Added P0 (capacity >= 0, capacity 0 sends every eligible enroll to the waitlist) and P12a (re-enroll after drop allowed). Replaced open questions with recorded decisions.
 - **Files changed:** DESIGN.md, AI_LOG.md
+
+### Entry 4 — Assumptions and tradeoffs section
+- **Prompt (verbatim):** Add an assumptions section and it's tradeoff too just to keep it clear.
+- **AI response summary:** Added section 9 to DESIGN.md as a table of 12 assumptions, each with its tradeoff. Renumbered the decisions section to 10.
+- **Files changed:** DESIGN.md, AI_LOG.md
+- **Decision:** TODO (human)
+- **Verification:** TODO (human)

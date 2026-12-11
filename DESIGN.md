@@ -64,6 +64,22 @@ In-memory storage; fixture data (one offering, a few learners) loaded by `config
 ## 8. Layout
 `domain/` (all rules) · `web/` (thin controller) · `config/` (fixtures).
 
-## 9. Decisions on earlier open questions
+## 9. Assumptions and Tradeoffs
+| # | Assumption | Tradeoff / consequence |
+|---|---|---|
+| A1 | Exactly one offering; learners and the offering come from fixtures loaded at startup. | Simple, no CRUD or multi-offering logic. Cannot add learners or courses at runtime. |
+| A2 | Learner identity is just an id supplied by the caller; no authentication. | Any caller can act for any learner. Acceptable for this exercise only. |
+| A3 | State is in memory only. | No database, easy to test. All state is lost on restart and the service cannot scale beyond one instance. |
+| A4 | One lock per offering covers all of `enroll` and `drop`. | Correct and easy to reason about. Operations serialize, so throughput is limited. Fine for one offering with tiny critical sections. |
+| A5 | Eligibility is checked at join (fast feedback, keeps clearly ineligible learners out) and again at promotion from the learner's **current** record. | Two checks and a fresh read per promotion candidate. Needed because completions can be revoked while waiting. The join check is only an entry filter. |
+| A6 | Promotion is skip-and-remove: an ineligible waitlisted learner is dropped from the queue and reported as `REMOVED_INELIGIBLE`. | Keeps the queue moving and honors FIFO among eligible learners. The learner loses their place if they later become eligible again and must re-join at the back. |
+| A7 | Business outcomes are returned as result values, not thrown as exceptions. | Explicit, testable, maps cleanly to HTTP. Callers must handle every result type. |
+| A8 | Re-enrolling after a drop is allowed and goes to the back of the line if full. | No special "dropped" state to track. A learner cannot keep their old position by dropping and rejoining. |
+| A9 | No maximum waitlist size. | Simple and fair. Memory use is unbounded in theory. |
+| A10 | `capacity >= 0`; `0` sends every eligible request to the waitlist. | Allows a "closed but accepting interest" offering. Learners may queue indefinitely with no seat ever opening. |
+| A11 | No notification when a learner is promoted or removed. The drop response reports who was promoted or removed. | Less infrastructure. The promoted learner is not told unless they poll `GET /offering`. |
+| A12 | Seat count is derived from `enrolled.size()` with no separate counter. | Cannot drift out of sync. Costs a size lookup (trivial for a set). |
+
+## 10. Decisions on earlier open questions
 1. Re-enrolling after a drop is **allowed** (P12a).
 2. **No maximum** waitlist size for now (P7).
