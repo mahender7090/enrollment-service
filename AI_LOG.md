@@ -59,3 +59,8 @@ Scaffold a spring boot application with minimal dependecies required for this pr
 - **Prompt (verbatim):** Implement EnrollmentService to make the tests pass
 - **AI response summary:** Implemented `enroll`, `drop`, `snapshot` and FIFO skip-and-remove promotion under a single `ReentrantLock`, re-reading each candidate from `LearnerDirectory`, and made `CourseOffering` reject negative capacity. 26 of 28 domain tests pass. The other 2 fail because the test helper `assertInvariants` calls AssertJ `doesNotContainAnyElementsOf`, which throws on an empty waitlist; a one-line test fix (`Collections.disjoint`) is pending your agreement. Controller tests are still stubbed.
 - **Files changed:** domain/EnrollmentService.java, domain/CourseOffering.java, AI_LOG.md
+
+### Entry 11 — Fix invariant helper in domain tests
+- **Prompt (verbatim):** Yes, apply the fix
+- **AI response summary:** Replaced `doesNotContainAnyElementsOf` with `Collections.disjoint` in the `assertInvariants` test helper (same check, but no longer throws on an empty waitlist). All 28 domain tests pass on three runs. As a mutation check, removing the lock from `drop` made `newEnrollerNeverTakesSeatFreedByDropAheadOfWaitlistHead` fail twice; the lock was then restored.
+- **Files changed:** src/test/java/com/example/enrollment/domain/EnrollmentServiceTest.java, AI_LOG.md

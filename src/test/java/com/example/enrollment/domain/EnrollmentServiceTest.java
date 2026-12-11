@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,7 @@ class EnrollmentServiceTest {
         assertThat(s.enrolled().size()).isLessThanOrEqualTo(s.capacity());
         assertThat(s.enrolled()).doesNotHaveDuplicates();
         assertThat(s.waitlist()).doesNotHaveDuplicates();
-        assertThat(s.enrolled()).doesNotContainAnyElementsOf(s.waitlist());
+        assertThat(Collections.disjoint(s.enrolled(), s.waitlist())).as("learner in both enrolled and waitlist").isTrue();
     }
 
     // ---- enroll ----
